@@ -7,10 +7,10 @@ import { ITEMS, ENEMIES, BOSS, QUESTS, NPC_TALK, SPELLS, CHARS } from './data.js
 import { buildMaps, TS, T, SOLID, walkableGrid, objFootprint } from './maps.js';
 import {
   renderMap, paintTile, houseSprite, objectSprite, windmillSprite, drawWindmillBlades, charSprite, FOOT_X, FOOT_Y,
-  slimeSprite, rabbitSprite, beetleSprite, bossSprite, PAL, prect, pcircle, pellipse,
+  slimeSprite, rabbitSprite, beetleSprite, bossSprite, PAL, prect, pcircle, pellipse, itemIcon, spellIcon, portrait,
 } from './art.js';
 import { Audio } from './audio.js';
-import { text, panel, bar } from './ui.js';
+import { text, panel, bar, slot, medallion, button, roundButton, nextMark, gem } from './ui.js';
 import * as Menus from './menus.js';
 import * as Scenes from './scenes.js';
 
@@ -1243,10 +1243,15 @@ export class Game {
     if (this.banner) {
       const t = this.banner.t, a = t < 0.4 ? t / 0.4 : t > 2.0 ? Math.max(0, 1 - (t - 2.0) / 0.6) : 1;
       ctx.globalAlpha = a;
-      const w = 180;
-      ctx.fillStyle = 'rgba(12,18,28,0.75)'; ctx.fillRect(this.W / 2 - w / 2, 52, w, 26);
-      ctx.fillStyle = PAL.ui.frame; ctx.fillRect(this.W / 2 - w / 2 + 10, 53, w - 20, 1); ctx.fillRect(this.W / 2 - w / 2 + 10, 76, w - 20, 1);
-      text(ctx, this.banner.text, this.W / 2, 58, { size: 14, bold: true, align: 'center' });
+      const w = 200, bx = this.W / 2 - w / 2, by = 54;
+      const gg = ctx.createLinearGradient(bx, 0, bx + w, 0);
+      gg.addColorStop(0, 'rgba(8,14,34,0)'); gg.addColorStop(0.2, 'rgba(8,14,34,0.85)'); gg.addColorStop(0.8, 'rgba(8,14,34,0.85)'); gg.addColorStop(1, 'rgba(8,14,34,0)');
+      ctx.fillStyle = gg; ctx.fillRect(bx, by, w, 28);
+      const lg = ctx.createLinearGradient(bx, 0, bx + w, 0);
+      lg.addColorStop(0, 'rgba(239,210,122,0)'); lg.addColorStop(0.5, '#efd27a'); lg.addColorStop(1, 'rgba(239,210,122,0)');
+      ctx.fillStyle = lg; ctx.fillRect(bx, by, w, 1); ctx.fillRect(bx, by + 27, w, 1);
+      gem(ctx, this.W / 2, by, 2.5); gem(ctx, this.W / 2, by + 28, 2.5);
+      text(ctx, this.banner.text, this.W / 2, by + 6, { size: 15, bold: true, align: 'center', color: '#f6e6b8' });
       ctx.globalAlpha = 1;
     }
     if (this.boss && this.bossActive && !this.boss.dead && this.boss.state !== 'wait') {
@@ -1431,35 +1436,44 @@ export class Game {
   // ───────────── HUD ─────────────
   drawHud(ctx) {
     const st = this.s.stats, W = this.W;
-    ctx.fillStyle = 'rgba(16,24,38,0.86)'; ctx.fillRect(0, 0, W, 32);
-    ctx.fillStyle = PAL.ui.frame; ctx.fillRect(0, 32, W, 1);
-    ctx.fillStyle = '#0c121c'; ctx.fillRect(0, 33, W, 1);
-    text(ctx, `LV ${String(st.level).padStart(2, '0')}`, 8, 4, { size: 12, bold: true, color: '#f0d890' });
-    text(ctx, 'HP', 52, 4, { size: 9, color: '#e8b0a0' });
-    bar(ctx, 66, 5, 96, 8, st.hp / st.maxHp, PAL.hp);
-    text(ctx, `${st.hp}/${st.maxHp}`, 166, 3, { size: 10 });
-    text(ctx, 'MP', 52, 17, { size: 9, color: '#a0c0e8' });
-    if (this.s.curSpell) { bar(ctx, 66, 18, 96, 7, st.mp / st.maxMp, PAL.mp); text(ctx, `${st.mp}/${st.maxMp}`, 166, 16, { size: 10 }); }
-    else { bar(ctx, 66, 18, 96, 7, 0, PAL.mp); text(ctx, '잠김', 166, 16, { size: 10, color: '#8a90a0' }); }
+    // 상단 그라데이션 띠 (가독성)
+    const g = ctx.createLinearGradient(0, 0, 0, 56);
+    g.addColorStop(0, 'rgba(4,8,20,0.55)'); g.addColorStop(1, 'rgba(4,8,20,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 56);
+    // 능력치 판
+    panel(ctx, 30, 6, 172, 40, 0.92, { ornate: false });
+    medallion(ctx, 26, 26, 20, portrait('kael', st.hp / st.maxHp < 0.3 ? 'worry' : 'normal'));
+    bar(ctx, 54, 11, 108, 8, st.hp / st.maxHp, PAL.hp);
+    text(ctx, `${st.hp}`, 166, 9, { size: 10, bold: true, color: '#ffd0c4' });
+    text(ctx, `/${st.maxHp}`, 166 + ctx.measureText(`${st.hp}`).width, 11, { size: 8, color: '#c8b8a8' });
+    if (this.s.curSpell) { bar(ctx, 54, 23, 108, 7, st.mp / st.maxMp, PAL.mp); text(ctx, `${st.mp}`, 166, 21, { size: 10, bold: true, color: '#c8e4ff' }); }
+    else { bar(ctx, 54, 23, 108, 7, 0, PAL.mp); text(ctx, '잠김', 166, 21, { size: 9, color: '#8a90a0' }); }
     const need = expToNext(st.level);
-    text(ctx, 'EXP', 8, 19, { size: 8, color: '#c8c0a0' });
-    bar(ctx, 26, 21, 22, 4, st.exp / need, '#d8c060');
-    text(ctx, `G ${st.gold}`, 222, 9, { size: 11, color: '#f0d060' });
-    // 마법 / 퀵 아이템
-    const rx = W - (this.input.touchMode ? 150 : 118);
+    bar(ctx, 54, 34, 108, 5, st.exp / need, '#d8c060');
+    text(ctx, `Lv ${st.level}`, 166, 31, { size: 9, bold: true, color: '#f4d880' });
+    // 마법 / 퀵 아이템 칸
+    const sx = 208;
     const sp = this.s.curSpell && SPELLS.find((x) => x.id === this.s.curSpell);
-    panel(ctx, rx, 4, 54, 24, 0.7);
-    text(ctx, sp ? sp.name : '마법 —', rx + 27, 10, { size: 10, align: 'center', color: sp ? '#ffc890' : '#7a808a' });
-    panel(ctx, rx + 58, 4, 56, 24, 0.7);
+    slot(ctx, sx, 10, 30, { empty: !sp });
+    if (sp) { ctx.drawImage(spellIcon(sp.id), sx + 5, 15, 20, 20); }
     const q = this.s.quick;
-    text(ctx, q ? `${ITEMS[q].name} ${this.count(q)}` : '아이템 —', rx + 86, 10, { size: 10, align: 'center', color: q && this.has(q) ? PAL.ui.text : '#7a808a' });
-    if (this.input.touchMode) {
-      panel(ctx, W - 32, 4, 28, 24, 0.85);
-      for (let i = 0; i < 3; i++) prect(ctx, PAL.ui.text, W - 25, 10 + i * 5, 14, 2);
+    slot(ctx, sx + 34, 10, 30, { empty: !q });
+    if (q) {
+      ctx.globalAlpha = this.has(q) ? 1 : 0.35;
+      ctx.drawImage(itemIcon(q, ITEMS[q]), sx + 39, 15, 20, 20);
+      ctx.globalAlpha = 1;
+      text(ctx, `${this.count(q)}`, sx + 62, 28, { size: 9, bold: true, align: 'right', shadow: 'outline' });
     }
-    this.addHit(rx, 0, 116, 32, () => Menus.openPause(this, 'items'));
-    this.addHit(W - 40, 0, 40, 34, () => Menus.openPause(this));
-    // 토스트 영역은 drawToasts
+    this.addHit(sx - 2, 0, 70, 46, () => Menus.openPause(this, 'items'));
+    // 골드
+    const gx = sx + 72;
+    panel(ctx, gx, 14, 76, 22, 0.9, { ornate: false });
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(gx + 13, 30 - i * 3, 6, 2.6, 0, 0, Math.PI * 2); ctx.fillStyle = i === 2 ? '#ffe68a' : '#d8a830'; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = '#5a3a08'; ctx.stroke(); }
+    text(ctx, `${st.gold}`, gx + 70, 19, { size: 11, bold: true, align: 'right', color: '#ffe08a' });
+    // 메뉴 버튼
+    button(ctx, W - 34, 10, 28, 28, '', {});
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#f0e2b8'; ctx.fillRect(W - 27, 17 + i * 5, 14, 2); }
+    this.addHit(W - 40, 0, 40, 46, () => Menus.openPause(this));
   }
 
   drawTouch(ctx) {
@@ -1473,31 +1487,31 @@ export class Game {
       { x: bxC, y: H - 116, r: 20, action: 'item', label: '아이템' },
       { x: W - 18, y: 16, r: 16, action: 'menu', label: '' },
     ];
+    const sp = this.s.curSpell, q = this.s.quick;
+    const icons = { confirm: null, magic: sp ? spellIcon(sp) : spellIcon('fire', true), item: q ? itemIcon(q, ITEMS[q]) : null };
     for (const b of inp.buttons) {
       if (!b.label) continue;
       const down = [...inp.btnDown.values()].includes(b.action);
-      ctx.globalAlpha = a * (down ? 1.3 : 1);
-      pcircle(ctx, '#0c121c', b.x, b.y, b.r);
-      pcircle(ctx, down ? '#3a5478' : '#22324a', b.x, b.y, b.r - 2);
-      ctx.globalAlpha = Math.min(1, a + 0.35);
-      text(ctx, b.label, b.x, b.y - 6, { size: b.r > 25 ? 13 : 11, bold: true, align: 'center' });
+      roundButton(ctx, b.x, b.y, b.r, b.label, { down, alpha: Math.min(1, a + 0.25), icon: icons[b.action] });
     }
-    ctx.globalAlpha = 1;
     // 스틱
     const s = inp.stick;
     if (s) {
-      ctx.globalAlpha = a * 0.8;
-      pcircle(ctx, '#0c121c', Math.round(s.ox), Math.round(s.oy), 44);
-      pcircle(ctx, '#22324a', Math.round(s.ox), Math.round(s.oy), 42);
+      ctx.save(); ctx.globalAlpha = a * 0.85;
+      ctx.beginPath(); ctx.arc(s.ox, s.oy, 44, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(10,20,50,0.55)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#b8933e'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.ox, s.oy, 38, 0, Math.PI * 2); ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(239,210,122,0.5)'; ctx.stroke();
+      ctx.restore();
       const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy), k = d > 44 ? 44 / d : 1;
       ctx.globalAlpha = Math.min(1, a + 0.3);
-      pcircle(ctx, '#B39A63', Math.round(s.ox + dx * k), Math.round(s.oy + dy * k), 16);
-      pcircle(ctx, '#e8d49a', Math.round(s.ox + dx * k) - 3, Math.round(s.oy + dy * k) - 3, 5);
+      gem(ctx, s.ox + dx * k, s.oy + dy * k, 14, '#3a7ae0');
     } else if (this.s.playtime < 120) {
-      ctx.globalAlpha = 0.35;
       const gx = left ? W - 90 : 90;
-      pcircle(ctx, '#22324a', gx, H - 80, 40);
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.4;
+      ctx.beginPath(); ctx.arc(gx, H - 80, 40, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,20,50,0.6)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#b8933e'; ctx.stroke();
+      ctx.globalAlpha = 0.85;
       text(ctx, '드래그해서 이동', gx, H - 86, { size: 10, align: 'center' });
     }
     ctx.globalAlpha = 1;
@@ -1505,54 +1519,67 @@ export class Game {
 
   drawDialogue(ctx) {
     const d = this.dlg, W = this.W, H = this.H;
-    const bx = 8, bh = 92, by = H - bh - 6, bw = W - 16;
+    const bh = 100, by = H - bh - 6;
     if (d.cur || d.choice) {
-      // 건너뛰기 버튼
-      const sw = 70;
-      panel(ctx, W - sw - 8, 40, sw, 22, 0.85);
-      text(ctx, '건너뛰기 ▶▶', W - sw / 2 - 8, 45, { size: 10, align: 'center' });
-      this.addHit(W - sw - 8, 38, sw, 26, () => this.skipDialogue());
+      const sw = 78;
+      button(ctx, W - sw - 8, 54, sw, 22, '건너뛰기 ▶▶', { size: 10 });
+      this.addHit(W - sw - 8, 50, sw, 30, () => this.skipDialogue());
     }
     if (d.cur) {
-      panel(ctx, bx, by, bw, bh);
       const ch = d.cur.who && CHARS[d.cur.who];
-      let tx = bx + 14;
+      let bx = 8;
       if (ch && ch.portrait) {
+        // 초상화 액자
+        const ps = bh;
+        panel(ctx, 8, by, ps, ps, 0.98, { ornate: false });
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(12, by + 4, ps - 8, ps - 8, 3); ctx.clip();
+        const bgG = ctx.createLinearGradient(0, by, 0, by + ps);
+        bgG.addColorStop(0, '#5a7ab8'); bgG.addColorStop(1, '#1a2850');
+        ctx.fillStyle = bgG; ctx.fillRect(12, by + 4, ps - 8, ps - 8);
+        ctx.imageSmoothingEnabled = true;
         const pt = Scenes.portraitFor(ch.portrait, d.cur.face);
-        ctx.drawImage(pt, bx + 6, by - 40, 128, 128);
-        tx = bx + 142;
+        const sz = ps * 1.16;
+        ctx.drawImage(pt, 8 + ps / 2 - sz / 2, by + 2, sz, sz);
+        ctx.restore();
+        ctx.imageSmoothingEnabled = false;
+        // 액자 테두리 다시
+        panel(ctx, 8, by, ps, ps, 0, { ornate: false });
+        bx = 8 + ps + 4;
       }
+      const bw = W - 8 - bx;
+      panel(ctx, bx, by, bw, bh, 0.95);
+      const tx = bx + 16;
       if (ch) {
-        panel(ctx, tx - 4, by - 18, 76, 20, 0.95);
-        text(ctx, ch.name, tx + 34, by - 14, { size: 12, bold: true, align: 'center', color: '#f0d890' });
+        Scenes.fontSet(ctx, 12);
+        const nw = Math.max(70, ctx.measureText(ch.name).width + 30);
+        button(ctx, tx - 4, by - 12, nw, 20, '', { gold: true });
+        text(ctx, ch.name, tx - 4 + nw / 2, by - 1, { size: 12, bold: true, align: 'center', base: 'middle', color: '#2a1806', shadow: false });
       }
-      const lines = Scenes.wrapCached(ctx, d.cur.text, bx + bw - tx - 16, 14);
+      const lines = Scenes.wrapCached(ctx, d.cur.text, bw - 36, 14);
       let left = Math.floor(d.shown);
       for (let i = 0; i < lines.length && i < 4; i++) {
         const ln = lines[i].slice(0, Math.max(0, left));
         left -= lines[i].length;
-        text(ctx, ln, tx, by + 12 + i * 19, { size: 14 });
+        text(ctx, ln, tx, by + 16 + i * 19, { size: 14 });
       }
-      if (d.shown >= d.cur.text.length && Math.floor(this.t * 3) % 2) text(ctx, '▼', bx + bw - 16, by + bh - 18, { size: 10, color: '#e8d49a' });
+      if (d.shown >= d.cur.text.length) nextMark(ctx, bx + bw - 18, by + bh - 14 + Math.round(Math.sin(this.t * 6) * 1.5));
     }
     if (d.choice) {
       const opts = d.choice.options;
-      const cw = Math.min(360, W - 40), ch2 = 30;
-      const cx = Math.round(W / 2 - cw / 2), cy = Math.round(H - 20 - opts.length * (ch2 + 6) - 10);
-      panel(ctx, cx - 8, cy - 10, cw + 16, opts.length * (ch2 + 6) + 14);
+      const cw = Math.min(360, W - 40), ch2 = 28;
+      const cx = Math.round(W / 2 - cw / 2), cy = Math.round(H - 24 - opts.length * (ch2 + 6) - 10);
+      panel(ctx, cx - 12, cy - 12, cw + 24, opts.length * (ch2 + 6) + 18);
       opts.forEach((o, i) => {
         const y = cy + i * (ch2 + 6);
-        const act = d.sel === i;
-        ctx.fillStyle = act ? '#3a5478' : 'rgba(34,50,74,0.95)'; ctx.fillRect(cx, y, cw, ch2);
-        if (act) { ctx.fillStyle = '#e8d49a'; ctx.fillRect(cx, y, 3, ch2); }
-        text(ctx, o, cx + 16, y + 8, { size: 13, bold: act });
+        button(ctx, cx, y, cw, ch2, o, { active: d.sel === i, size: 13 });
         this.addHit(cx, y, cw, ch2, () => { if (this.dlg && this.dlg.choice) this.pickChoice(i); });
       });
     }
   }
 
   drawToasts(ctx) {
-    let y = this.scene === 'world' ? 86 : 12;
+    let y = this.scene === 'world' ? 84 : 12;
     for (const t of this.toasts) {
       const a = t.t < 0.2 ? t.t / 0.2 : t.t > 2.0 ? Math.max(0, 1 - (t.t - 2.0) / 0.4) : 1;
       ctx.globalAlpha = a;

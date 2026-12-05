@@ -30,7 +30,7 @@ export function drawPortrait(key, face) {
   const c = document.createElement('canvas'); c.width = PT_SIZE; c.height = PT_SIZE;
   const x = c.getContext('2d');
   const p = P[key];
-  if (p) { x.scale(PT_SIZE / 256, PT_SIZE / 256); x.lineJoin = 'round'; x.lineCap = 'round'; paint(x, p, face || 'normal'); }
+  if (p) { x.scale(PT_SIZE / 256, PT_SIZE / 256); x.translate(128, 120); x.scale(1.22, 1.22); x.translate(-128, -116); x.lineJoin = 'round'; x.lineCap = 'round'; paint(x, p, face || 'normal'); }
   cache.set(k, c);
   return c;
 }
@@ -87,7 +87,7 @@ function paint(x, p, face) {
   clipped(x, fp, () => {
     // 앞머리 그림자 / 턱 아래 음영 / 볼 반대편 음영
     x.save(); x.translate(5, 9); x.fillStyle = sh(p.skin, 0.25); x.fill(bangs); x.restore();
-    x.fillStyle = sh(p.skin, 0.18);
+    x.fillStyle = sh(p.skin, 0.12);
     x.beginPath(); x.moveTo(cx + G.faceW - 6, 90); x.quadraticCurveTo(cx + G.faceW - 16, 160, cx + 8, G.chinY + 2); x.lineTo(cx + 80, G.chinY + 10); x.lineTo(cx + 80, 90); x.fill();
   });
   // 볼 홍조
@@ -122,15 +122,16 @@ function paint(x, p, face) {
   // ── 앞머리 ──
   fillStroke(x, bangs, p.hair[1], ln(p.hair[0]), 2.8);
   clipped(x, bangs, () => {
-    // 그림자: 오른쪽 + 아래쪽 가닥 끝
-    x.fillStyle = sh(p.hair[1], 0.4);
-    x.beginPath(); x.moveTo(cx + 18, 20); x.lineTo(cx + 120, 20); x.lineTo(cx + 120, 256); x.lineTo(cx + 6, 256);
-    for (let i = 0; i < 6; i++) x.lineTo(cx + 22 - (i % 2) * 10, 200 - i * 30);
+    // 그림자: 오른쪽 (톱니 경계)
+    x.fillStyle = sh(p.hair[1], 0.36);
+    x.beginPath(); x.moveTo(cx + 30, 0); x.lineTo(cx + 140, 0); x.lineTo(cx + 140, 256); x.lineTo(cx + 20, 256);
+    for (let i = 0; i < 8; i++) x.lineTo(cx + 26 + (i % 2 ? 12 : 0), 220 - i * 28);
     x.fill();
-    x.save(); x.translate(-3, -10); x.globalCompositeOperation = 'destination-over'; x.restore();
-    // 아래 가닥 끝 어둡게 (띠)
-    x.fillStyle = sh(p.hair[1], 0.22);
-    x.fillRect(0, G.eyeY - 30, 256, 80);
+    // 가닥 끝 그림자 (앞머리 바로 위쪽 톱니 띠)
+    x.fillStyle = sh(p.hair[1], 0.2);
+    x.beginPath(); x.moveTo(0, 256); x.lineTo(0, G.eyeY - 30);
+    for (let i = 0; i <= 12; i++) x.lineTo(i * 22, G.eyeY - 30 + (i % 2 ? -10 : 6));
+    x.lineTo(256, 256); x.fill();
     // 천사의 고리
     const ry = child ? 74 : 66;
     x.fillStyle = hi(p.hair[1], 0.45);
@@ -158,7 +159,7 @@ function facePath(G) {
   f.quadraticCurveTo(cx - 14, chinY - 3, cx, chinY);
   f.quadraticCurveTo(cx + 14, chinY - 3, cx + w * 0.66, cheekY + 18);
   f.bezierCurveTo(cx + w - 1, cheekY - 8, cx + w + 2, top + 34, cx + w, top);
-  f.bezierCurveTo(cx + w, top - 64, cx - w, top - 64, cx - w, top);
+  f.bezierCurveTo(cx + w, top - 40, cx - w, top - 40, cx - w, top);
   f.closePath();
   return f;
 }
@@ -197,10 +198,10 @@ function frontHair(G, p) {
   // 정수리 실루엣
   f.moveTo(L, eyeY + (st === 'long' ? 70 : st === 'messy' ? 22 : 10));
   if (st === 'messy') {
-    const pts = [[L - 6, 96], [L + 2, 84], [L - 10, 66], [L + 10, 58], [cx - 40, 30], [cx - 30, 36], [cx - 14, 14], [cx + 2, 30], [cx + 24, 16], [cx + 30, 34], [cx + 54, 32], [cx + 50, 50], [Rr + 12, 62], [Rr, 78], [Rr + 8, 96]];
+    const pts = [[L - 14, 100], [L - 2, 86], [L - 18, 62], [L + 4, 54], [cx - 50, 20], [cx - 32, 30], [cx - 18, 2], [cx, 24], [cx + 22, 4], [cx + 32, 28], [cx + 60, 22], [cx + 54, 44], [Rr + 18, 56], [Rr + 2, 76], [Rr + 14, 100]];
     for (const [a, b] of pts) f.lineTo(a, b);
   } else {
-    f.bezierCurveTo(L - 8, 30, Rr + 8, 30, Rr, eyeY - 30);
+    f.bezierCurveTo(L - 14, 4, Rr + 14, 4, Rr, eyeY - 30);
   }
   // 오른쪽 옆머리
   if (st === 'long') { f.lineTo(Rr + 2, eyeY + 20); f.quadraticCurveTo(Rr + 4, eyeY + 60, Rr + 6, eyeY + 92); f.lineTo(Rr - 8, eyeY + 78); f.quadraticCurveTo(Rr - 10, eyeY + 30, Rr - 12, eyeY - 6); }
@@ -291,7 +292,7 @@ function eye(x, G, p, face, s) {
   if (face === 'sad' || face === 'tear' || face === 'worry') lidTop = top + h * 0.27;
   x.beginPath();
   x.moveTo(ex - w - 1, ey - h * 0.12 + (face === 'worry' && s < 0 ? 2 : 0));
-  x.quadraticCurveTo(ex - w * 0.3, lidTop - 3, ex + w + 1, ey - h * 0.15);
+  x.quadraticCurveTo(ex + s * w * 0.15, lidTop - 3, ex + w + 1, ey - h * 0.15);
   x.stroke();
   x.lineWidth = 2.4;
   x.beginPath(); x.moveTo(ex + s * (w + 0.5), ey - h * 0.15); x.lineTo(ex + s * (w + (p.female ? 6 : 3)), ey - h * 0.15 - (p.female ? 5 : 2)); x.stroke();
@@ -306,10 +307,10 @@ function eye(x, G, p, face, s) {
 
 function brow(x, G, p, face, s) {
   const bx = G.cx + s * (G.eyeDX + 1), by = G.eyeY - G.eyeH - (p.broad ? 10 : 13);
-  let inner = 0, outer = 0, lift = 0;
+  let inner = -2, outer = 1, lift = -3;
   if (face === 'surprise') lift = -6;
   if (face === 'worry' || face === 'sad' || face === 'tear') { inner = -6; outer = 3; }
-  if (face === 'resolve') { inner = 5; outer = -3; }
+  if (face === 'resolve') { inner = 5; outer = -3; lift = 0; }
   if (face === 'smile') lift = -2;
   x.strokeStyle = ln(p.hair[0]);
   x.lineWidth = p.broad ? 5 : p.female ? 2.6 : 3.4;
@@ -373,8 +374,8 @@ function beard(x, G, p) {
   b.lineTo(cx + G.faceW - 10, G.eyeY + 14); b.quadraticCurveTo(cx + 22, chinY - 26, cx + 6, chinY - 30);
   b.lineTo(cx - 6, chinY - 30); b.quadraticCurveTo(cx - 22, chinY - 26, cx - G.faceW + 10, G.eyeY + 14);
   b.closePath();
-  fillStroke(x, b, p.hair[1], ln(p.hair[0]), 2.4);
-  clipped(x, b, () => { x.fillStyle = sh(p.hair[1], 0.35); x.fillRect(cx + 4, 0, 100, 256); x.fillRect(0, chinY, 256, 40); });
+  fillStroke(x, b, hi(p.hair[1], 0.12), ln(p.hair[0]), 2.4);
+  clipped(x, b, () => { x.fillStyle = sh(p.hair[1], 0.25); x.fillRect(cx + 4, 0, 100, 256); x.fillRect(0, chinY, 256, 40); });
   // 수염 사이 입
   x.strokeStyle = '#3a1a1a'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(cx - 8, chinY - 20); x.lineTo(cx + 8, chinY - 20); x.stroke();
 }

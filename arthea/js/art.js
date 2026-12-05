@@ -2,6 +2,7 @@
 import { T, TS } from './maps.js';
 import { mulberry32 } from './logic.js';
 import { SPRITES } from './data.js';
+import { drawPortrait } from './portraits.js';
 
 export function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -624,73 +625,8 @@ export function bossSprite(state, frame, hurt) {
 }
 
 // ───────────────── 초상화 ─────────────────
-const PORTRAIT = {
-  kael: { hair: ['#5e2a22', '#9a4630', '#d0704a'], skin: '#f2c8a0', eye: '#4a6a8a', cloth: '#6d7c8c', cloth2: '#8a8a86', style: 'messy' },
-  seria: { hair: ['#4a2c1c', '#7b4a2e', '#a8704a'], skin: '#f5d2b0', eye: '#c08a2a', cloth: '#efe6cc', cloth2: '#2f5e8c', style: 'long', ribbon: '#2aa39a' },
-  mirna: { hair: ['#a8a088', '#dcd6bc', '#f6f2e0'], skin: '#efc6a2', eye: '#4a7a4a', cloth: '#4f8a54', cloth2: '#2f5a36', style: 'bun', age: true },
-  dora: { hair: ['#6a3a2a', '#9a5a3a', '#c07a50'], skin: '#f0c49c', eye: '#6a4a2a', cloth: '#b66a4a', cloth2: '#e8dcc0', style: 'bun' },
-  garon: { hair: ['#2a2420', '#4a4038', '#6a5e52'], skin: '#d8a074', eye: '#3a2a1a', cloth: '#7a5a40', cloth2: '#4a3a2a', style: 'short', beard: true },
-  hana: { hair: ['#3a2a3a', '#5a405a', '#7a5a78'], skin: '#f2caa4', eye: '#5a3a5a', cloth: '#a07ab0', cloth2: '#7a5a8a', style: 'long' },
-  lino: { hair: ['#6a4a1a', '#9a7030', '#c09848'], skin: '#f5ceaa', eye: '#3a5a8a', cloth: '#5a8ac0', cloth2: '#3a6a9a', style: 'short', child: true },
-  bram: { hair: ['#3a2a1a', '#5a4026', '#7a5a3a'], skin: '#e0b088', eye: '#3a2a1a', cloth: '#9aa0a4', cloth2: '#6a6e72', style: 'short', helmet: true },
-  tim: { hair: ['#1e2a3a', '#2e4058', '#4a6080'], skin: '#f2c8a0', eye: '#2a3a5a', cloth: '#5a5a90', cloth2: '#3a3a6a', style: 'short', glasses: true },
-};
 
-export function portrait(key, face) {
-  return cached(`pt_${key}_${face}`, 64, 64, (x, c) => {
-    const p = PORTRAIT[key];
-    if (!p) return;
-    const cx = 32, cy = 30;
-    // 몸
-    R(x, p.cloth2, 12, 52, 40, 12); R(x, p.cloth, 18, 50, 28, 14); R(x, shade(p.cloth, 0.2), 20, 51, 10, 2);
-    R(x, shade(p.skin, -0.12), 28, 44, 8, 8);
-    // 뒷머리
-    if (p.style === 'long') { R(x, p.hair[0], 12, 22, 40, 34); R(x, p.hair[1], 13, 22, 38, 30); }
-    // 얼굴
-    pellipse(x, p.skin, cx, cy + 2, 14, 16);
-    R(x, shade(p.skin, -0.12), cx - 14, cy + 6, 3, 6);
-    // 머리
-    pellipse(x, p.hair[1], cx, cy - 10, 16, 10);
-    R(x, p.hair[1], cx - 16, cy - 10, 32, 6);
-    for (let i = 0; i < 6; i++) R(x, p.hair[i % 2 ? 0 : 1], cx - 14 + i * 5, cy - 6, 5, 4 + (i % 3) * 2);
-    R(x, p.hair[2], cx - 8, cy - 17, 10, 2);
-    if (p.style === 'messy') { R(x, p.hair[1], cx - 18, cy - 8, 4, 10); R(x, p.hair[1], cx + 14, cy - 8, 4, 10); R(x, p.hair[1], cx + 4, cy - 22, 6, 4); }
-    if (p.style === 'long') { R(x, p.hair[1], cx - 16, cy - 6, 5, 30); R(x, p.hair[1], cx + 11, cy - 6, 5, 30); }
-    if (p.style === 'bun') pcircle(x, p.hair[1], cx, cy - 22, 6);
-    if (p.ribbon) { R(x, p.ribbon, cx + 8, cy - 18, 8, 4); R(x, shade(p.ribbon, 0.3), cx + 9, cy - 18, 3, 1); }
-    if (p.helmet) { R(x, '#8a9094', cx - 16, cy - 20, 32, 10); R(x, '#c0c6ca', cx - 12, cy - 19, 10, 2); }
-    // 눈
-    const ey = cy + 2;
-    const eye = (ex, side) => {
-      if (face === 'smile') { R(x, '#2a1a1a', ex - 3, ey, 6, 1); R(x, '#2a1a1a', ex - 4, ey + 1, 1, 1); R(x, '#2a1a1a', ex + 3, ey + 1, 1, 1); return; }
-      const h = face === 'surprise' ? 6 : face === 'resolve' ? 4 : 5;
-      R(x, '#ffffff', ex - 3, ey - 1, 6, h);
-      R(x, p.eye, ex - 2, ey - 1, 4, h);
-      R(x, '#1a1418', ex - 1, ey, 2, h - 2);
-      R(x, '#ffffff', ex - 1, ey, 1, 1);
-      R(x, '#2a1a1a', ex - 3, ey - 2, 6, 1);
-      // 눈썹
-      const by = ey - 5 + (face === 'surprise' ? -2 : 0);
-      if (face === 'worry' || face === 'sad' || face === 'tear') { R(x, p.hair[0], ex - 3, by + (side < 0 ? 1 : 0), 3, 1); R(x, p.hair[0], ex, by + (side < 0 ? 0 : 1), 3, 1); }
-      else if (face === 'resolve') { R(x, p.hair[0], ex - 3, by + (side < 0 ? 0 : 1), 3, 1); R(x, p.hair[0], ex, by + (side < 0 ? 1 : 0), 3, 1); }
-      else R(x, p.hair[0], ex - 3, by, 6, 1);
-    };
-    eye(cx - 6, -1); eye(cx + 6, 1);
-    if (p.glasses) { R(x, '#2a2a3a', cx - 11, ey - 3, 10, 1); R(x, '#2a2a3a', cx + 1, ey - 3, 10, 1); R(x, '#2a2a3a', cx - 11, ey + 4, 10, 1); R(x, '#2a2a3a', cx + 1, ey + 4, 10, 1); R(x, '#2a2a3a', cx - 1, ey, 2, 1); }
-    if (p.age) { R(x, shade(p.skin, -0.15), cx - 10, ey + 5, 3, 1); R(x, shade(p.skin, -0.15), cx + 7, ey + 5, 3, 1); }
-    // 볼
-    if (face === 'smile' || face === 'normal') { R(x, '#f0a0a0', cx - 11, ey + 5, 3, 1); R(x, '#f0a0a0', cx + 8, ey + 5, 3, 1); }
-    // 입
-    const my = cy + 11;
-    if (face === 'smile') { R(x, '#8a3a3a', cx - 3, my, 6, 1); R(x, '#8a3a3a', cx - 4, my - 1, 1, 1); R(x, '#8a3a3a', cx + 3, my - 1, 1, 1); }
-    else if (face === 'surprise') { R(x, '#6a2a2a', cx - 2, my - 1, 4, 3); }
-    else if (face === 'sad' || face === 'worry' || face === 'tear') { R(x, '#8a3a3a', cx - 2, my, 4, 1); R(x, '#8a3a3a', cx - 3, my + 1, 1, 1); R(x, '#8a3a3a', cx + 2, my + 1, 1, 1); }
-    else R(x, '#8a3a3a', cx - 2, my, 4, 1);
-    if (face === 'tear') { R(x, '#8ac8f0', cx - 8, ey + 4, 2, 4); R(x, '#8ac8f0', cx + 6, ey + 5, 2, 3); }
-    if (p.beard) { R(x, p.hair[1], cx - 10, cy + 8, 20, 8); R(x, p.hair[1], cx - 8, cy + 15, 16, 4); R(x, p.skin, cx - 3, my - 1, 6, 2); R(x, '#5a2a2a', cx - 2, my, 4, 1); }
-    outline(c, '#20161a');
-  });
-}
+export function portrait(key, face) { return drawPortrait(key, face); }
 
 // ───────────────── 아이콘 ─────────────────
 export function itemIcon(id, it) {
