@@ -1,5 +1,5 @@
 // 타이틀, 프롤로그, 스토리 연출.
-import { portrait, prect, pcircle, pellipse, charSprite } from './art.js';
+import { portrait, prect, pcircle, pellipse, charSprite, FOOT_X, FOOT_Y } from './art.js';
 import { text, panel, wrap, font, button } from './ui.js';
 import * as Menus from './menus.js';
 import { BOSS } from './data.js';
@@ -186,7 +186,7 @@ export function drawPrologue(g, ctx) {
       ctx.fillStyle = '#557FCC'; ctx.fillRect(Math.round(W * 0.7 + 30), Math.round(H * 0.36 + 20), 10, 14);
       // 카엘
       const kx = Math.round(W * 0.6), ky = Math.round(H * 0.56);
-      ctx.drawImage(charSprite('kael', 6, Math.floor(t * 4) % 4), kx - 24, ky - 52);
+      ctx.drawImage(charSprite('kael', 6, Math.floor(t * 4) % 4), kx - FOOT_X, ky - FOOT_Y);
       break;
     }
     case 'tablet': {

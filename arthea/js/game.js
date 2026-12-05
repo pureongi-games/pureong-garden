@@ -6,7 +6,7 @@ import {
 import { ITEMS, ENEMIES, BOSS, QUESTS, NPC_TALK, SPELLS, CHARS } from './data.js';
 import { buildMaps, TS, T, SOLID, walkableGrid, objFootprint } from './maps.js';
 import {
-  renderMap, paintTile, houseSprite, objectSprite, windmillSprite, drawWindmillBlades, charSprite,
+  renderMap, paintTile, houseSprite, objectSprite, windmillSprite, drawWindmillBlades, charSprite, FOOT_X, FOOT_Y,
   slimeSprite, rabbitSprite, beetleSprite, bossSprite, PAL, prect, pcircle, pellipse,
 } from './art.js';
 import { Audio } from './audio.js';
@@ -1354,7 +1354,7 @@ export class Game {
 
   drawChar(ctx, key, x, y, dir, frame, pose) {
     const spr = charSprite(key, dir, frame, pose);
-    ctx.drawImage(spr, Math.round(x - 24), Math.round(y - 52));
+    ctx.drawImage(spr, Math.round(x - FOOT_X), Math.round(y - FOOT_Y));
   }
 
   drawPlayer(ctx, p) {
@@ -1362,7 +1362,7 @@ export class Game {
       const k = Math.min(1, (p.deadT || 0) / 0.8);
       ctx.globalAlpha = 1 - k * 0.6;
       ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y));
-      ctx.rotate(k * Math.PI / 2); ctx.drawImage(charSprite('kael', 0, 0), -24, -52); ctx.restore();
+      ctx.rotate(k * Math.PI / 2); ctx.drawImage(charSprite('kael', 0, 0), -FOOT_X, -FOOT_Y); ctx.restore();
       ctx.globalAlpha = 1;
       return;
     }
