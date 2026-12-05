@@ -1,0 +1,12 @@
+asset_id,relative_path,type,width,height,frame_width,frame_height,frame_count,directions,pivot_x,pivot_y,license,source,status,notes
+tiles_all,js/art.js#renderMap,tileset,32,32,,,,,,,project-original,code-generated,placeholder,잔디/숲바닥/길/물/다리/돌/벽/나무/바위/덤불/꽃/울타리/덩굴/마루
+spr_humanoid,js/art.js#charSprite,character,48,56,48,56,4,8,24,52,project-original,code-generated,placeholder,카엘 및 NPC 8명 공용 생성기
+spr_slime,js/art.js#slimeSprite,enemy,32,32,32,32,4,1,16,26,project-original,code-generated,placeholder,
+spr_rabbit,js/art.js#rabbitSprite,enemy,32,32,32,32,4,2,16,28,project-original,code-generated,placeholder,
+spr_beetle,js/art.js#beetleSprite,enemy,40,40,40,40,2,8,20,26,project-original,code-generated,placeholder,
+spr_branto,js/art.js#bossSprite,boss,112,104,112,104,4,1,56,96,project-original,code-generated,placeholder,
+portraits,js/art.js#portrait,portrait,64,64,,,7,,,,project-original,code-generated,placeholder,9명 x 표정 7종
+objects,js/art.js#objectSprite,prop,,,,,,,,,project-original,code-generated,placeholder,집/석단/상자/봉인석/가구 등
+icons,icons/icon-192.png;icons/icon-512.png,icon,512,512,,,,,,,project-original,code-generated,draft,
+bgm,js/audio.js#TRACKS,bgm,,,,,5,,,,project-original,code-synth,placeholder,title/village/forest/spring/boss
+se,js/audio.js#se,se,,,,,20,,,,project-original,code-synth,placeholder,
