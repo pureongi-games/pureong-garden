@@ -42,13 +42,15 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // 안드로이드 뒤로가기 → 메뉴 열기/닫기
-history.pushState({ g: 1 }, '');
-window.addEventListener('popstate', () => {
+try {
   history.pushState({ g: 1 }, '');
-  if (game.ui.length) game.input.pressed.add('cancel');
-  else if (game.dlg) game.input.pressed.add('confirm');
-  else game.input.pressed.add('menu');
-});
+  window.addEventListener('popstate', () => {
+    try { history.pushState({ g: 1 }, ''); } catch (_) { /* noop */ }
+    if (game.ui.length) game.input.pressed.add('cancel');
+    else if (game.dlg) game.input.pressed.add('confirm');
+    else game.input.pressed.add('menu');
+  });
+} catch (_) { /* 샌드박스 등에서 history 사용 불가 */ }
 
 let last = performance.now();
 function loop(now) {
